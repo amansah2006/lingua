@@ -788,7 +788,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-40 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg flex items-center gap-2"
+          className="fixed top-16 right-4 z-40 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg flex items-center gap-2"
         >
           <Coins className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600 shrink-0" />
           <span className="font-mono font-semibold tabular-nums">+{creditToast.amount} {LRC_SYMBOL}</span>
