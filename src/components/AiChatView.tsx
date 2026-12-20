@@ -31,7 +31,6 @@ interface ChatMessage {
 interface AiChatViewProps {
   activeDoc: SavedDocument | null;
   onSpeak: (title: string, text: string, languageCode: string) => void;
-  onEarnReplyCredit: (title: string) => void;
 }
 
 const ROLE_OPTIONS = [
@@ -48,7 +47,7 @@ const SUGGESTED_PROMPTS = [
   'What are the key questions I should ask before signing a vendor contract?',
 ];
 
-export function AiChatView({ activeDoc, onSpeak, onEarnReplyCredit }: AiChatViewProps) {
+export function AiChatView({ activeDoc, onSpeak }: AiChatViewProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [model, setModel] = useState<'gemini-helium' | 'gemini-3.5-flash-lite'>('gemini-helium');
@@ -120,7 +119,6 @@ export function AiChatView({ activeDoc, onSpeak, onEarnReplyCredit }: AiChatView
         createdAt: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
-      onEarnReplyCredit(trimmed.slice(0, 60));
     } catch (err) {
       setError((err as Error)?.message || 'Failed to reach AI chat service.');
     } finally {

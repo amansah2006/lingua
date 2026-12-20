@@ -15,7 +15,12 @@ import {
 import type { User } from 'firebase/auth';
 import type { FileCategory, SavedDocument } from '../types/document';
 import { formatCategoryLabel, formatFileSize } from '../utils/fileTypes';
-import { LRC_SYMBOL } from '../utils/credits';
+import {
+  UI_LANGUAGE_OPTIONS,
+  getUiDirection,
+  getUiStrings,
+  type UiLanguageCode,
+} from '../i18n/uiStrings';
 
 export type WorkspaceView = 'workspace' | 'chat' | 'research' | 'live' | 'tts' | 'history';
 
@@ -23,13 +28,14 @@ interface SidebarProps {
   documents: SavedDocument[];
   activeDocId: string | null;
   activeView: WorkspaceView;
-  lrcBalance: number;
+  uiLanguage: UiLanguageCode;
   searchQuery: string;
   categoryFilter: 'all' | FileCategory;
   isOpenMobile: boolean;
   user: User | null;
   authReady: boolean;
   isSyncing: boolean;
+  onUiLanguageChange: (lang: UiLanguageCode) => void;
   onCloseMobile: () => void;
   onSearchChange: (q: string) => void;
   onCategoryFilterChange: (filter: 'all' | FileCategory) => void;
@@ -45,24 +51,18 @@ interface SidebarProps {
   onSignOut: () => void;
 }
 
-const FILTER_OPTIONS: Array<{ id: 'all' | FileCategory; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'document', label: 'Docs' },
-  { id: 'spreadsheet', label: 'Data' },
-  { id: 'text', label: 'Text' },
-];
-
 export function Sidebar({
   documents,
   activeDocId,
   activeView,
-  lrcBalance,
+  uiLanguage,
   searchQuery,
   categoryFilter,
   isOpenMobile,
   user,
   authReady,
   isSyncing,
+  onUiLanguageChange,
   onCloseMobile,
   onSearchChange,
   onCategoryFilterChange,
@@ -88,8 +88,21 @@ export function Sidebar({
     return matchesCat && matchesQuery;
   });
 
+  const t = getUiStrings(uiLanguage);
+  const navDir = getUiDirection(uiLanguage);
+
+  const FILTER_LABELS: Array<{ id: 'all' | FileCategory; label: string }> = [
+    { id: 'all', label: t.filterAll },
+    { id: 'document', label: t.filterDocs },
+    { id: 'spreadsheet', label: t.filterData },
+    { id: 'text', label: t.filterText },
+  ];
+
   const content = (
-    <div className="flex h-full flex-col bg-white dark:bg-[#11151D] border-r border-slate-200 dark:border-slate-800">
+    <div
+      dir={navDir}
+      className="flex h-full flex-col bg-white dark:bg-[#11151D] border-r border-slate-200 dark:border-slate-800"
+    >
       {/* Primary brand mark */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
         <span className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
@@ -98,7 +111,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          aria-label="Close library sidebar"
+          aria-label={t.closeLibrary}
           className="lg:hidden p-2 -mr-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
         >
           <X className="w-4 h-4" />
@@ -120,7 +133,7 @@ export function Sidebar({
           }`}
         >
           <Plus className="w-4 h-4 shrink-0" />
-          <span>New Analysis</span>
+          <span className="truncate">{t.navNewAnalysis}</span>
         </button>
 
         <button
@@ -136,7 +149,7 @@ export function Sidebar({
           }`}
         >
           <MessageSquare className="w-4 h-4 shrink-0" />
-          <span>AI Chat</span>
+          <span className="truncate">{t.navAiChat}</span>
         </button>
 
         <button
@@ -152,7 +165,7 @@ export function Sidebar({
           }`}
         >
           <Globe className="w-4 h-4 shrink-0" />
-          <span>Web Research</span>
+          <span className="truncate">{t.navWebResearch}</span>
         </button>
 
         <button
@@ -168,7 +181,7 @@ export function Sidebar({
           }`}
         >
           <Mic className="w-4 h-4 shrink-0" />
-          <span>Live Voice</span>
+          <span className="truncate">{t.navLiveVoice}</span>
         </button>
 
         <button
@@ -184,7 +197,7 @@ export function Sidebar({
           }`}
         >
           <Volume2 className="w-4 h-4 shrink-0" />
-          <span>Read Aloud Studio</span>
+          <span className="truncate">{t.navReadAloud}</span>
         </button>
 
         <button
@@ -193,19 +206,14 @@ export function Sidebar({
             onOpenHistory();
             onCloseMobile();
           }}
-          className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
             activeView === 'history'
               ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100'
               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
           }`}
         >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <History className="w-4 h-4 shrink-0" />
-            <span>History &amp; {LRC_SYMBOL}</span>
-          </span>
-          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-            {lrcBalance.toLocaleString()}
-          </span>
+          <History className="w-4 h-4 shrink-0" />
+          <span className="truncate">{t.navHistory}</span>
         </button>
       </nav>
 
@@ -213,21 +221,21 @@ export function Sidebar({
       <div className="p-3 space-y-2.5 border-b border-slate-200 dark:border-slate-800">
         <div className="relative">
           <label htmlFor="library-search" className="sr-only">
-            Search saved documents
+            {t.filterPlaceholder}
           </label>
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="library-search"
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter by name or language"
-            className="w-full h-9 pl-8 pr-3 text-xs bg-slate-50 dark:bg-[#0C0F14] border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600"
+            placeholder={t.filterPlaceholder}
+            className="w-full h-9 ps-8 pe-3 text-xs bg-slate-50 dark:bg-[#0C0F14] border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600"
           />
         </div>
 
         <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#0C0F14] rounded-lg">
-          {FILTER_OPTIONS.map((opt) => (
+          {FILTER_LABELS.map((opt) => (
             <button
               key={opt.id}
               type="button"
@@ -247,14 +255,14 @@ export function Sidebar({
       {/* Document history list */}
       <div className="flex-1 overflow-y-auto p-2 space-y-0.5" data-testid="library-list">
         <div className="flex items-center justify-between px-2 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-          <span>Library</span>
+          <span>{t.library}</span>
           <span className="font-mono tabular-nums">{filteredDocs.length}</span>
         </div>
 
         {filteredDocs.length === 0 ? (
           <div className="px-3 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
             <FileText className="w-5 h-5 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-            No documents match your filter.
+            {t.libraryEmpty}
           </div>
         ) : (
           filteredDocs.map((doc) => {
@@ -308,6 +316,28 @@ export function Sidebar({
         )}
       </div>
 
+      {/* Navigation / Menu Language setting */}
+      <div className="px-3 py-2.5 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <label className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.interfaceLanguage}</span>
+          </span>
+          <select
+            aria-label={t.interfaceLanguage}
+            value={uiLanguage}
+            onChange={(e) => onUiLanguageChange(e.target.value as UiLanguageCode)}
+            className="h-7 max-w-[126px] px-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0C0F14] text-[11px] font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          >
+            {UI_LANGUAGE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.nativeLabel}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       {/* Account footer */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 shrink-0">
         {!authReady ? (
@@ -328,17 +358,17 @@ export function Sidebar({
             )}
             <div className="flex-1 min-w-0">
               <div className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
-                {user.displayName || 'Signed in'}
+                {user.displayName || t.signedIn}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {isSyncing ? 'Syncing library...' : user.email || 'Cloud synced'}
+                {isSyncing ? t.syncingLibrary : user.email || t.signedIn}
               </div>
             </div>
             <button
               type="button"
               onClick={onSignOut}
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={t.signOut}
+              title={t.signOut}
               className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
             >
               <LogOut className="w-4 h-4" />
@@ -354,7 +384,7 @@ export function Sidebar({
             className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0C0F14] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
           >
             <LogIn className="w-3.5 h-3.5 shrink-0" />
-            <span>Sign in to sync library</span>
+            <span className="truncate">{t.signInSync}</span>
           </button>
         )}
       </div>

@@ -139,32 +139,6 @@ export interface SavedDocument {
   readingTimeMinutes: number;
   isSample?: boolean;
   sourceKind?: SourceKind;
-  creditsEarned?: number;
-}
-
-export type CreditActionType =
-  | 'welcome_bonus'
-  | 'analyze_file'
-  | 'analyze_url'
-  | 'analyze_text'
-  | 'quick_scrape'
-  | 'translate'
-  | 'ask_question'
-  | 'tts_listen';
-
-export interface CreditTransaction {
-  id: string;
-  action: CreditActionType;
-  amount: number;
-  label: string;
-  referenceTitle: string;
-  createdAt: string;
-}
-
-export interface CreditWallet {
-  balance: number;
-  lifetimeEarned: number;
-  transactions: CreditTransaction[];
 }
 
 export interface SpeechQueueState {

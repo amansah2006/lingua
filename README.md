@@ -2,7 +2,7 @@
 
 **Understand any document, website, or spoken language — all in one fast, multilingual AI workspace.**
 
-LinguaRead lets you upload virtually any file type, scrape structured data from public website links, run live web research, chat with your documents, transcribe or translate live speech in real time, and listen to crisp multilingual text-to-speech — with Google Sign-In cloud sync and **LinguaRead Credits (LRC)** tracking every milestone.
+LinguaRead lets you upload virtually any file type, scrape structured data from public website links, run live web research, chat with your documents, transcribe or translate live speech in real time, and listen to crisp multilingual text-to-speech — with Google Sign-In cloud sync and a clean History library across devices.
 
 **[Live Preview](https://ais-pre-ljsm32qo7brocvcgeoew62-1026924826046.asia-northeast1.run.app)** · **[Dev Server](https://ais-dev-ljsm32qo7brocvcgeoew62-1026924826046.asia-northeast1.run.app)**
 
@@ -36,8 +36,10 @@ LinguaRead lets you upload virtually any file type, scrape structured data from 
   - **Live Translation** (`gemini-4-live-translate`): Real-time speech-to-speech interpretation with dual live transcripts and gapless 24 kHz PCM playback (mirror speaker voice or select a preset voice).
 - **Read Aloud Studio & Persistent Audio Dock**
   Generate natural multilingual speech using Gemini Studio Voices (`gemini-3.8-flash-lite-tts`) with seamless fallback to the browser Web Speech API, adjustable pace, and voice styles.
-- **History, Cloud Sync & LinguaRead Credits (LRC)**
-  Sign in with Google (Firebase Auth + Firestore) to sync your document library, translations, Q&A history, and append-only `LRC` reward ledger across sessions, or browse right away in local guest mode.
+- **History & Cloud Sync**
+  Sign in with Google (Firebase Auth + Firestore) to sync your analyzed document library, web scrapes, translations, and Q&A history across sessions, or browse right away in local guest mode.
+- **9-Language Navigation (incl. RTL)**
+  Switch the menu language between English, Hindi, Spanish, French, German, Japanese, Chinese, Arabic (RTL), and Portuguese directly from the sidebar.
 
 ---
 
@@ -55,20 +57,42 @@ LinguaRead lets you upload virtually any file type, scrape structured data from 
 
 ## Project Structure
 
+The repository cleanly separates **environment configuration**, **backend server code**, and **frontend React code**:
+
+| Location | Purpose |
+| --- | --- |
+| `.env.example` | Clearly sectioned environment template (Backend secret, App URL, Frontend notes) |
+| `server.ts` | Thin Express + Vite entry point wiring routes, WebSockets, and static hosting |
+| `backend/` | **All backend code** — Gemini clients, middleware, REST/SSE routes, extractors, WebSockets |
+| `src/` | **All frontend code** — React 19 UI, hooks, i18n navigation, Firebase client, types & utilities |
+| `public/` | Static assets (`favicon.svg`) |
+| `docs/` | Preview screenshots used in this README |
+
 ```text
-├── server.ts                  # Express API, SSE research stream, Vite middleware & static serving
-├── server/
-│   ├── gemini.ts              # Server-side @google/genai clients (default, audio v1beta, live v1beta)
-│   ├── liveWs.ts              # WebSocket bridges for /ws/transcribe and /ws/translate
-│   ├── extract.ts             # Universal in-memory file extractor (docs, office, media, code)
-│   └── fetchUrl.ts            # SSRF-safe public HTTP/HTTPS scraper & redirect guard
-├── src/
-│   ├── components/            # UploadZone, AnalysisView, AiChatView, ResearchView, LiveStudioView, etc.
+├── .env.example               # Environment variables template (copy to .env locally)
+├── server.ts                  # Server bootstrapper (API + WebSockets + Vite/static)
+├── backend/                   # ── BACKEND (Node.js / Express) ──
+│   ├── config/gemini.ts       # @google/genai clients (default, audio v1beta, live v1beta)
+│   ├── middleware/
+│   │   └── errorHandler.ts    # Security headers, JSON 404 & Multer/syntax error handlers
+│   ├── routes/api.ts          # REST & SSE endpoints (/analyze, /scrape, /chat, /research, /tts)
+│   ├── services/
+│   │   ├── analysisService.ts # Structured analysis schema, citation parser & Gemini runner
+│   │   ├── extract.ts         # Universal in-memory file extractor (docs, office, media, code)
+│   │   └── fetchUrl.ts        # SSRF-safe public HTTP/HTTPS scraper & redirect guard
+│   └── ws/liveWs.ts           # WebSocket bridges for /ws/transcribe and /ws/translate
+├── src/                       # ── FRONTEND (React 19 / Vite 8 / Tailwind v4) ──
+│   ├── main.tsx               # Frontend entry point
+│   ├── App.tsx                # Workspace shell, navigation, auth sync & view routing
+│   ├── index.css              # Tailwind CSS v4 styles & typography
+│   ├── components/            # UploadZone, AnalysisView, AiChatView, ResearchView, LiveStudioView, HistoryView, etc.
+│   ├── data/sampleDocs.ts     # Multilingual sample documents for instant exploration
 │   ├── hooks/useSpeechPlayer.ts
-│   ├── lib/                   # Firebase initialization & Firestore sync helpers
+│   ├── i18n/                  # Multilingual navigation strings (9 languages incl. Hindi & Arabic RTL)
+│   ├── lib/                   # Firebase client initialization & Firestore sync helpers
 │   ├── types/document.ts      # Shared domain types & language/voice catalogs
-│   └── utils/                 # File classification, URL security, LRC wallet, PCM audio + unit tests
-├── firestore.rules            # Strict per-user Firestore security rules & append-only LRC ledger
+│   └── utils/                 # File classification, URL security, history/CSV export, PCM audio + unit tests
+├── firestore.rules            # Per-user Firestore security rules
 ├── firebase-blueprint.json    # Firestore data model blueprint
 └── docs/                      # README preview screenshots
 ```
@@ -116,8 +140,8 @@ npm run lint     # Type-check with TypeScript (tsc --noEmit)
 npm run build    # Build production frontend bundle to dist/
 npm start        # Start production server
 
-# Run pure logic unit tests (file types, SSRF guard, LRC credits, PCM audio)
-npx tsx --test src/utils/fileTypes.test.ts src/utils/urlSecurity.test.ts src/utils/credits.test.ts src/utils/pcmAudio.test.ts
+# Run pure logic unit tests (file types, SSRF guard, history/CSV export, PCM audio, i18n)
+npx tsx --test src/utils/fileTypes.test.ts src/utils/urlSecurity.test.ts src/utils/historyExport.test.ts src/utils/pcmAudio.test.ts src/i18n/uiStrings.test.ts
 ```
 
 ---

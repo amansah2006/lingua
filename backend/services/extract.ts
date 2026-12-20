@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
-import { getFileExtension } from '../src/utils/fileTypes';
+import { getFileExtension } from '../../src/utils/fileTypes';
 
 const MAX_TEXT_LENGTH = 120_000;
 const MAX_ZIP_ENTRIES = 400;
@@ -8,14 +8,15 @@ const MAX_ZIP_UNCOMPRESSED_BYTES = 24 * 1024 * 1024;
 
 export type ExtractedPayload =
   | { kind: 'text'; text: string; warnings: string[] }
-  | { kind: 'multimodal'; multimodalType: 'document' | 'image' | 'audio' | 'video'; mimeType: string; dataBase64: string; warnings: string[] };
+  | {
+      kind: 'multimodal';
+      multimodalType: 'document' | 'image' | 'audio' | 'video';
+      mimeType: string;
+      dataBase64: string;
+      warnings: string[];
+    };
 
-const GEMINI_IMAGE_MIMES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-]);
+const GEMINI_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 const GEMINI_AUDIO_MIMES = new Set([
   'audio/mpeg',
@@ -31,11 +32,7 @@ const GEMINI_AUDIO_MIMES = new Set([
   'audio/aac',
 ]);
 
-const GEMINI_VIDEO_MIMES = new Set([
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-]);
+const GEMINI_VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 
 function normalizeMime(ext: string, providedMime: string): string {
   const mime = (providedMime || '').toLowerCase().split(';')[0].trim();
@@ -97,7 +94,6 @@ function stripXmlTags(xml: string): string {
 }
 
 function decodeTextBuffer(buffer: Buffer): string {
-  // Handle UTF-16 LE/BE BOMs cleanly for Windows/multilingual text exports
   if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
     return buffer.subarray(2).toString('utf16le');
   }
@@ -109,7 +105,6 @@ function decodeTextBuffer(buffer: Buffer): string {
     }
     return swapped.toString('utf16le');
   }
-  // Strip UTF-8 BOM if present
   if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
     return buffer.subarray(3).toString('utf8');
   }
@@ -130,7 +125,6 @@ function looksBinary(buffer: Buffer): boolean {
 }
 
 function extractPrintableStrings(buffer: Buffer): string {
-  // Safe fallback for legacy binary formats (.doc, custom archives, unknown binaries)
   const asciiMatches = buffer.toString('latin1').match(/[\x20-\x7e]{6,}/g) ?? [];
   const filtered = asciiMatches
     .map((s) => s.trim())
@@ -168,8 +162,7 @@ function extractXlsxText(entries: Array<{ name: string; content: string }>): str
     const siMatches = sharedStringsFile.content.match(/<si\b[^>]*>[\s\S]*?<\/si>/gi) ?? [];
     for (const si of siMatches) {
       const tMatches = si.match(/<t\b[^>]*>([\s\S]*?)<\/t>/gi) ?? [];
-      const combined = tMatches.map((t) => stripXmlTags(t)).join('');
-      sharedStrings.push(combined);
+      sharedStrings.push(tMatches.map((t) => stripXmlTags(t)).join(''));
     }
   }
 
@@ -237,7 +230,6 @@ export async function extractDocumentPayload(
   const mime = normalizeMime(ext, providedMime);
   const warnings: string[] = [];
 
-  // Native multimodal PDF
   if (ext === 'pdf' || mime === 'application/pdf') {
     return {
       kind: 'multimodal',
@@ -248,7 +240,6 @@ export async function extractDocumentPayload(
     };
   }
 
-  // Native multimodal Images (SVG is text XML so handle separately below)
   if (GEMINI_IMAGE_MIMES.has(mime)) {
     return {
       kind: 'multimodal',
@@ -259,7 +250,6 @@ export async function extractDocumentPayload(
     };
   }
 
-  // Audio files (sent to Gemini Transcribe v1beta in server.ts)
   if (GEMINI_AUDIO_MIMES.has(mime) || ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'opus'].includes(ext)) {
     const resolvedMime = GEMINI_AUDIO_MIMES.has(mime) ? mime : 'audio/mp3';
     return {
@@ -271,7 +261,6 @@ export async function extractDocumentPayload(
     };
   }
 
-  // Video files
   if (GEMINI_VIDEO_MIMES.has(mime)) {
     return {
       kind: 'multimodal',
@@ -282,7 +271,6 @@ export async function extractDocumentPayload(
     };
   }
 
-  // DOCX extraction via mammoth
   if (ext === 'docx' || mime.includes('wordprocessingml.document')) {
     const result = await mammoth.extractRawText({ buffer });
     const text = result.value.trim();
@@ -292,7 +280,6 @@ export async function extractDocumentPayload(
     return { kind: 'text', text: text.slice(0, MAX_TEXT_LENGTH), warnings };
   }
 
-  // PPTX / XLSX / ODT / ODS / ODP / EPUB archive-based extraction
   if (['pptx', 'xlsx', 'odt', 'ods', 'odp', 'epub', 'zip'].includes(ext)) {
     const entries = await readZipEntriesSafely(buffer);
     let text = '';
@@ -309,7 +296,6 @@ export async function extractDocumentPayload(
         .sort((a, b) => a.name.localeCompare(b.name));
       text = pages.map((p) => stripXmlTags(p.content)).filter(Boolean).join('\n\n');
     } else {
-      // Generic zip archive containing text documents
       warnings.push('Extracted readable text entries from this archive.');
       text = entries
         .slice(0, 25)
@@ -323,7 +309,6 @@ export async function extractDocumentPayload(
     return { kind: 'text', text, warnings };
   }
 
-  // RTF lightweight cleanup
   if (ext === 'rtf' || mime === 'application/rtf' || mime === 'text/rtf') {
     const raw = buffer.toString('latin1');
     const cleaned = raw
@@ -336,23 +321,18 @@ export async function extractDocumentPayload(
     return { kind: 'text', text: cleaned.slice(0, MAX_TEXT_LENGTH), warnings };
   }
 
-  // HTML / XML / SVG markup files
   if (['html', 'htm', 'xml', 'svg'].includes(ext) || mime === 'text/html' || mime === 'image/svg+xml') {
     const raw = decodeTextBuffer(buffer);
     const stripped = raw
       .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
-    const text = stripXmlTags(stripped);
-    return { kind: 'text', text: text.slice(0, MAX_TEXT_LENGTH), warnings };
+    return { kind: 'text', text: stripXmlTags(stripped).slice(0, MAX_TEXT_LENGTH), warnings };
   }
 
-  // Universal plain-text / code / CSV / JSON / YAML / Markdown / SRT / VTT
   if (!looksBinary(buffer)) {
-    const text = decodeTextBuffer(buffer).trim();
-    return { kind: 'text', text: text.slice(0, MAX_TEXT_LENGTH), warnings };
+    return { kind: 'text', text: decodeTextBuffer(buffer).trim().slice(0, MAX_TEXT_LENGTH), warnings };
   }
 
-  // Fallback for unknown binary files or legacy binary formats (.doc, .xls, etc.)
   const recovered = extractPrintableStrings(buffer);
   warnings.push(
     `This file format (.${ext || 'binary'}) is binary; LinguaRead extracted recoverable text strings for best-effort analysis.`

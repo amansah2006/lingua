@@ -14,7 +14,7 @@ import {
 import type { QaMessage, SavedDocument, TranslationRecord } from '../types/document';
 import { ANALYSIS_FOCUS_OPTIONS, SUPPORTED_TARGET_LANGUAGES } from '../types/document';
 import { formatCategoryLabel, formatFileSize, sanitizeFileName } from '../utils/fileTypes';
-import { LRC_SYMBOL, formatTableAsCsv } from '../utils/credits';
+import { formatTableAsCsv } from '../utils/historyExport';
 
 interface AnalysisViewProps {
   doc: SavedDocument;
@@ -459,14 +459,6 @@ export function AnalysisView({
                     {analysis.topics.join(' · ')}
                   </dd>
                 </div>
-                {doc.creditsEarned ? (
-                  <div className="py-3 flex justify-between gap-4">
-                    <dt className="text-slate-500 dark:text-slate-400">Reward Earned</dt>
-                    <dd className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 text-right">
-                      +{doc.creditsEarned} {LRC_SYMBOL}
-                    </dd>
-                  </div>
-                ) : null}
               </dl>
 
               {analysis.entities.length > 0 && (

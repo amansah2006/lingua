@@ -21,7 +21,7 @@ import type {
 import { ANALYSIS_FOCUS_OPTIONS, SUPPORTED_TARGET_LANGUAGES } from '../types/document';
 import { formatCategoryLabel, formatFileSize, sanitizeFileName } from '../utils/fileTypes';
 import { normalizeWebsiteUrl } from '../utils/urlSecurity';
-import { LRC_REWARDS, LRC_SYMBOL, formatTableAsCsv } from '../utils/credits';
+import { formatTableAsCsv } from '../utils/historyExport';
 
 export interface ScrapePreviewResult {
   finalUrl: string;
@@ -195,7 +195,7 @@ export function UploadZone({
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-400">
           Upload files, scrape structured data from any public website, or paste text in any script.
-          Generate deep summaries, translate, ask questions, listen aloud, and earn {LRC_SYMBOL}.
+          Generate deep summaries, translate, ask questions, and listen aloud.
         </p>
       </div>
 
@@ -377,7 +377,7 @@ export function UploadZone({
             Drop any file here to analyze
           </h2>
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-            All file types up to 25 MB in 100+ languages · Earn +{LRC_REWARDS.analyze_file.amount} {LRC_SYMBOL} per analysis
+            All file types up to 25 MB in 100+ languages
           </p>
           <div className="mt-6">
             <button
@@ -473,9 +473,6 @@ export function UploadZone({
                 />
                 <span>Include headings, images &amp; SEO metadata</span>
               </label>
-              <span className="ml-auto font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                +{LRC_REWARDS.analyze_url.amount} {LRC_SYMBOL} for full analysis · +{LRC_REWARDS.quick_scrape.amount} {LRC_SYMBOL} preview
-              </span>
             </div>
           </form>
 
@@ -521,7 +518,7 @@ export function UploadZone({
                     }
                     className="h-8 px-3.5 rounded-md bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-medium inline-flex items-center gap-1.5"
                   >
-                    <span>Analyze (+{LRC_REWARDS.analyze_url.amount} {LRC_SYMBOL})</span>
+                    <span>Analyze</span>
                   </button>
                   <button
                     type="button"
@@ -687,7 +684,7 @@ export function UploadZone({
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
             <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-              {pastedText.length.toLocaleString()} characters · Earn +{LRC_REWARDS.analyze_text.amount} {LRC_SYMBOL}
+              {pastedText.length.toLocaleString()} characters
             </span>
             <button
               type="submit"

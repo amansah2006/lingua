@@ -2,7 +2,7 @@ import type { Server as HttpServer, IncomingMessage } from 'http';
 import type { Duplex } from 'stream';
 import { Modality, type LiveServerMessage } from '@google/genai';
 import { WebSocket, WebSocketServer } from 'ws';
-import { assertApiKeyConfigured, formatGeminiError, liveAi } from './gemini';
+import { assertApiKeyConfigured, formatGeminiError, liveAi } from '../config/gemini';
 
 const ALLOWED_PRESET_VOICES = new Set(['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']);
 const MAX_AUDIO_FRAME_CHARS = 128_000;
@@ -25,7 +25,6 @@ function parseQuery(req: IncomingMessage): URLSearchParams {
 function sanitizeLanguageCode(raw: string | null): string {
   const cleaned = (raw || '').trim();
   if (!cleaned) return '';
-  // Allow BCP-47 like en, en-US, zh-CN, hi, ar
   if (/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,4})?$/.test(cleaned)) {
     return cleaned;
   }
@@ -173,8 +172,6 @@ async function handleTranslateSocket(clientWs: WebSocket, req: IncomingMessage):
   clientWs.on('error', cleanup);
 
   try {
-    // Strictly follow gemini-4-live-translate rules: no tools, no thinkingConfig,
-    // audio input only, optional preset voice (omit speechConfig to mirror speaker).
     const connected = await liveAi.live.connect({
       model: 'gemini-4-live-translate',
       config: {

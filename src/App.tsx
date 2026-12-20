@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { Coins, LogIn, Menu, Moon, Sun, Upload } from 'lucide-react';
+import { LogIn, Menu, Moon, Sun, Upload } from 'lucide-react';
 import type {
   AnalysisDepth,
   AnalysisFocus,
-  CreditActionType,
-  CreditWallet,
   FileCategory,
   QaMessage,
   SavedDocument,
@@ -19,25 +17,18 @@ import type {
 import { SAMPLE_DOCUMENTS } from './data/sampleDocs';
 import { classifyFile, computeTextStats } from './utils/fileTypes';
 import {
-  LRC_REWARDS,
-  LRC_SYMBOL,
-  applyCreditTransaction,
-  createCreditTransaction,
-} from './utils/credits';
-import {
-  loadGuestWallet,
   loadSavedDocuments,
   loadThemePreference,
+  loadUiLanguage,
   saveDocuments,
-  saveGuestWallet,
   saveThemePreference,
+  saveUiLanguage,
 } from './utils/storage';
+import { getUiStrings, type UiLanguageCode } from './i18n/uiStrings';
 import { auth, googleProvider, testConnection } from './lib/firebase';
 import {
   deleteUserDocument,
   fetchUserDocuments,
-  fetchUserWallet,
-  recordCreditTransaction,
   saveUserDocument,
   updateUserDocumentMeta,
   upsertUserProfile,
@@ -54,7 +45,7 @@ import { AiChatView } from './components/AiChatView';
 import { ResearchView } from './components/ResearchView';
 import { LiveStudioView } from './components/LiveStudioView';
 import { TtsStudio } from './components/TtsStudio';
-import { HistoryWalletView } from './components/HistoryWalletView';
+import { HistoryView } from './components/HistoryView';
 import { AudioDock } from './components/AudioDock';
 import { AuthModal } from './components/AuthModal';
 
@@ -73,6 +64,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadThemePreference());
+  const [uiLanguage, setUiLanguage] = useState<UiLanguageCode>(() => loadUiLanguage());
   const [summaryLanguage, setSummaryLanguage] = useState('English');
   const [depth, setDepth] = useState<AnalysisDepth>('standard');
   const [focusMode, setFocusMode] = useState<AnalysisFocus>('comprehensive');
@@ -85,11 +77,6 @@ export default function App() {
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
-
-  // LinguaRead Credits (LRC) wallet state
-  const [wallet, setWallet] = useState<CreditWallet>(() => loadGuestWallet());
-  const [creditToast, setCreditToast] = useState<{ amount: number; label: string } | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
 
   // Firebase Auth & Cloud Sync state
   const [user, setUser] = useState<User | null>(null);
@@ -104,12 +91,9 @@ export default function App() {
   // Startup Firestore connectivity check
   useEffect(() => {
     void testConnection();
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    };
   }, []);
 
-  // Auth readiness listener + load user's private cloud documents & LRC wallet
+  // Auth readiness listener + load user's private cloud documents
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
@@ -117,18 +101,13 @@ export default function App() {
 
       if (!nextUser) {
         setDocuments(buildInitialDocs());
-        setWallet(loadGuestWallet());
         return;
       }
 
       setIsSyncing(true);
       try {
-        const profileTotals = await upsertUserProfile(nextUser, summaryLanguage);
-        const [cloudDocs, cloudWallet] = await Promise.all([
-          fetchUserDocuments(nextUser.uid),
-          fetchUserWallet(nextUser.uid, profileTotals),
-        ]);
-        setWallet(cloudWallet);
+        await upsertUserProfile(nextUser, summaryLanguage);
+        const cloudDocs = await fetchUserDocuments(nextUser.uid);
 
         if (cloudDocs.length > 0) {
           const cloudIds = new Set(cloudDocs.map((d) => d.id));
@@ -160,33 +139,18 @@ export default function App() {
     saveThemePreference(theme);
   }, [theme]);
 
-  // Persist guest documents and wallet locally when signed out
+  // Persist interface/navigation language and sync <html lang>
+  useEffect(() => {
+    document.documentElement.lang = uiLanguage;
+    saveUiLanguage(uiLanguage);
+  }, [uiLanguage]);
+
+  // Persist guest documents locally when signed out
   useEffect(() => {
     if (!user) {
       saveDocuments(documents);
     }
   }, [documents, user]);
-
-  useEffect(() => {
-    if (!user) {
-      saveGuestWallet(wallet);
-    }
-  }, [wallet, user]);
-
-  const awardCredits = (action: CreditActionType, referenceTitle: string) => {
-    const tx = createCreditTransaction(action, referenceTitle);
-    setWallet((prev) => applyCreditTransaction(prev, tx));
-    setCreditToast({ amount: tx.amount, label: tx.label });
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setCreditToast(null), 3200);
-
-    if (user) {
-      void recordCreditTransaction(user.uid, tx, true).catch((err) => {
-        console.error('Failed to sync LRC transaction:', err);
-      });
-    }
-    return tx.amount;
-  };
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
@@ -227,10 +191,8 @@ export default function App() {
       mimeType: string;
       analysis: SavedDocument['analysis'];
     },
-    sourceKind: SourceKind,
-    creditAction: CreditActionType
+    sourceKind: SourceKind
   ) => {
-    const creditsEarned = LRC_REWARDS[creditAction].amount;
     const stats = computeTextStats(payload.analysis.extractedText);
     const newDoc: SavedDocument = {
       id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -246,13 +208,11 @@ export default function App() {
       charCount: stats.charCount,
       readingTimeMinutes: stats.readingTimeMinutes,
       sourceKind,
-      creditsEarned,
     };
     setDocuments((prev) => [newDoc, ...prev]);
     setActiveDocId(newDoc.id);
     setActiveView('workspace');
     setScrapePreview(null);
-    awardCredits(creditAction, payload.analysis.title || payload.fileName);
 
     if (user) {
       void saveUserDocument(user.uid, newDoc).catch((err) => {
@@ -279,7 +239,7 @@ export default function App() {
       if (!res.ok) {
         throw new Error(data?.error || 'Could not analyze the uploaded file.');
       }
-      saveNewAnalyzedDocument(data, 'file', 'analyze_file');
+      saveNewAnalyzedDocument(data, 'file');
     } catch (err) {
       setAnalyzeError((err as Error)?.message || 'Upload failed. Please try another file.');
     } finally {
@@ -305,7 +265,6 @@ export default function App() {
         throw new Error(data?.error || 'Could not scrape that website.');
       }
       setScrapePreview(data);
-      awardCredits('quick_scrape', data.title || url);
     } catch (err) {
       setAnalyzeError((err as Error)?.message || 'Failed to scrape the website link.');
     } finally {
@@ -333,7 +292,7 @@ export default function App() {
       if (!res.ok) {
         throw new Error(data?.error || 'Could not analyze that website link.');
       }
-      saveNewAnalyzedDocument(data, 'url', 'analyze_url');
+      saveNewAnalyzedDocument(data, 'url');
     } catch (err) {
       setAnalyzeError((err as Error)?.message || 'Failed to fetch or analyze the website link.');
     } finally {
@@ -360,7 +319,7 @@ export default function App() {
       if (!res.ok) {
         throw new Error(data?.error || 'Could not analyze the pasted text.');
       }
-      saveNewAnalyzedDocument(data, 'paste', 'analyze_text');
+      saveNewAnalyzedDocument(data, 'paste');
     } catch (err) {
       setAnalyzeError((err as Error)?.message || 'Analysis failed. Please try again.');
     } finally {
@@ -400,7 +359,6 @@ export default function App() {
       setDocuments((prev) =>
         prev.map((d) => (d.id === docId ? updatedDoc : d))
       );
-      awardCredits('translate', `${activeDoc.analysis.title} → ${targetLanguage}`);
 
       if (user) {
         if (activeDoc.isSample) {
@@ -471,7 +429,6 @@ export default function App() {
       setDocuments((prev) =>
         prev.map((d) => (d.id === docId ? updatedDoc : d))
       );
-      awardCredits('ask_question', activeDoc.analysis.title);
 
       if (user) {
         if (activeDoc.isSample) {
@@ -492,9 +449,8 @@ export default function App() {
     }
   };
 
-  const handleSpeakWithReward = (title: string, text: string, languageCode: string) => {
+  const handleSpeak = (title: string, text: string, languageCode: string) => {
     speech.speak({ title, text, languageCode });
-    awardCredits('tts_listen', title);
   };
 
   const handleDeleteDocument = (id: string) => {
@@ -520,20 +476,22 @@ export default function App() {
     setAskError(null);
   };
 
+  const t = getUiStrings(uiLanguage);
+
   const breadcrumb =
     activeView === 'chat'
-      ? 'AI Chat'
+      ? t.navAiChat
       : activeView === 'research'
-      ? 'Web Research'
+      ? t.navWebResearch
       : activeView === 'live'
-      ? 'Live Voice'
+      ? t.navLiveVoice
       : activeView === 'tts'
-      ? 'Read Aloud Studio'
+      ? t.navReadAloud
       : activeView === 'history'
-      ? `History & ${LRC_SYMBOL}`
+      ? t.navHistory
       : activeDoc
       ? activeDoc.analysis.title
-      : 'New Analysis';
+      : t.navNewAnalysis;
 
   const handleSaveReportAsDocument = (topic: string, report: string, language: string) => {
     const cleanTitle = topic.slice(0, 120);
@@ -570,8 +528,7 @@ export default function App() {
           focusMode: 'comprehensive',
         },
       },
-      'url',
-      'analyze_url'
+      'url'
     );
   };
 
@@ -581,13 +538,14 @@ export default function App() {
         documents={documents}
         activeDocId={activeDocId}
         activeView={activeView}
-        lrcBalance={wallet.balance}
+        uiLanguage={uiLanguage}
         searchQuery={searchQuery}
         categoryFilter={categoryFilter}
         isOpenMobile={mobileMenuOpen}
         user={user}
         authReady={authReady}
         isSyncing={isSyncing}
+        onUiLanguageChange={setUiLanguage}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onSearchChange={setSearchQuery}
         onCategoryFilterChange={setCategoryFilter}
@@ -622,7 +580,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open document library"
+              aria-label={t.openLibrary}
               className="lg:hidden p-2 -ml-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
             >
               <Menu className="w-4 h-4" />
@@ -641,17 +599,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveView('history')}
-              title={`Open History & ${LRC_SYMBOL} Wallet`}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#141821] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-mono font-medium text-slate-800 dark:text-slate-200 tabular-nums transition-colors whitespace-nowrap shrink-0"
-            >
-              <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>{wallet.balance.toLocaleString()}</span>
-              <span className="hidden sm:inline text-slate-500 dark:text-slate-400">{LRC_SYMBOL}</span>
-            </button>
-
             {authReady && !user && (
               <button
                 type="button"
@@ -659,18 +606,18 @@ export default function App() {
                   setAuthError(null);
                   setAuthModalOpen(true);
                 }}
-                aria-label="Sign In"
+                aria-label={t.signIn}
                 className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#141821] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sign In</span>
+                <span className="hidden sm:inline">{t.signIn}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              aria-label={theme === 'light' ? t.switchToDark : t.switchToLight}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
             >
               {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -683,11 +630,11 @@ export default function App() {
                 setActiveView('workspace');
                 setAnalyzeError(null);
               }}
-              aria-label="Upload File"
+              aria-label={t.uploadFile}
               className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Upload File</span>
+              <span className="hidden sm:inline">{t.uploadFile}</span>
             </button>
           </div>
         </header>
@@ -695,14 +642,10 @@ export default function App() {
         {/* Main view */}
         <main className={`flex-1 ${dockVisible ? 'pb-20' : 'pb-10'}`}>
           {activeView === 'chat' ? (
-            <AiChatView
-              activeDoc={activeDoc}
-              onSpeak={handleSpeakWithReward}
-              onEarnReplyCredit={(title) => awardCredits('ask_question', title)}
-            />
+            <AiChatView activeDoc={activeDoc} onSpeak={handleSpeak} />
           ) : activeView === 'research' ? (
             <ResearchView
-              onSpeak={handleSpeakWithReward}
+              onSpeak={handleSpeak}
               onSaveReportAsDocument={handleSaveReportAsDocument}
             />
           ) : activeView === 'live' ? (
@@ -726,13 +669,12 @@ export default function App() {
               onVoiceChange={speech.setVoice}
               onStyleChange={speech.setStyle}
               onRateChange={speech.setRate}
-              onSpeak={handleSpeakWithReward}
+              onSpeak={handleSpeak}
               onStop={speech.stop}
             />
           ) : activeView === 'history' ? (
-            <HistoryWalletView
+            <HistoryView
               documents={documents}
-              wallet={wallet}
               user={user}
               onSelectDocument={(id) => {
                 setActiveDocId(id);
@@ -750,7 +692,7 @@ export default function App() {
               doc={activeDoc}
               onTranslate={handleTranslate}
               onAskQuestion={handleAskQuestion}
-              onSpeak={handleSpeakWithReward}
+              onSpeak={handleSpeak}
               isTranslating={isTranslating}
               translationError={translationError}
               isAsking={isAsking}
@@ -782,19 +724,6 @@ export default function App() {
           )}
         </main>
       </div>
-
-      {/* Transient LRC reward toast */}
-      {creditToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-16 right-4 z-40 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg flex items-center gap-2"
-        >
-          <Coins className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600 shrink-0" />
-          <span className="font-mono font-semibold tabular-nums">+{creditToast.amount} {LRC_SYMBOL}</span>
-          <span className="opacity-80">{creditToast.label}</span>
-        </div>
-      )}
 
       <AudioDock
         state={speech.state}

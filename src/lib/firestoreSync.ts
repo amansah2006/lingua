@@ -5,7 +5,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  increment,
   limit,
   query,
   serverTimestamp,
@@ -15,9 +14,6 @@ import {
 } from 'firebase/firestore';
 import type {
   AnalysisFocus,
-  CreditActionType,
-  CreditTransaction,
-  CreditWallet,
   FileCategory,
   QaMessage,
   SavedDocument,
@@ -25,7 +21,6 @@ import type {
   TranslationRecord,
   WebScrapeData,
 } from '../types/document';
-import { ACCOUNT_WELCOME_CREDITS, createCreditTransaction } from '../utils/credits';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 const VALID_CATEGORIES = new Set<FileCategory>([
@@ -43,16 +38,6 @@ const VALID_CATEGORIES = new Set<FileCategory>([
 const VALID_SOURCES = new Set<SourceKind>(['file', 'url', 'paste', 'sample']);
 const VALID_SENTIMENTS = new Set(['Positive', 'Neutral', 'Negative', 'Mixed']);
 const VALID_FOCUS = new Set<AnalysisFocus>(['comprehensive', 'executive', 'study', 'data', 'seo']);
-const VALID_ACTIONS = new Set<CreditActionType>([
-  'welcome_bonus',
-  'analyze_file',
-  'analyze_url',
-  'analyze_text',
-  'quick_scrape',
-  'translate',
-  'ask_question',
-  'tts_listen',
-]);
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
@@ -199,7 +184,7 @@ function sanitizeQaHistory(history: QaMessage[]): QaMessage[] {
 export async function upsertUserProfile(
   user: User,
   preferredLanguage = 'English'
-): Promise<{ balance: number; lifetimeEarned: number }> {
+): Promise<void> {
   const uid = toSafeId(user.uid);
   const userPath = `users/${uid}`;
   const ref = doc(db, 'users', uid);
@@ -218,120 +203,14 @@ export async function upsertUserProfile(
       await setDoc(ref, {
         uid,
         ...baseData,
-        creditsBalance: ACCOUNT_WELCOME_CREDITS,
-        totalCreditsEarned: ACCOUNT_WELCOME_CREDITS,
         createdAt: serverTimestamp(),
       });
-      const welcomeTx = createCreditTransaction(
-        'welcome_bonus',
-        'LinguaRead Account Welcome',
-        ACCOUNT_WELCOME_CREDITS
-      );
-      await recordCreditTransaction(uid, welcomeTx, false);
-      return { balance: ACCOUNT_WELCOME_CREDITS, lifetimeEarned: ACCOUNT_WELCOME_CREDITS };
+      return;
     }
 
-    const existingData = existingSnap.data();
-    const balance =
-      typeof existingData.creditsBalance === 'number'
-        ? Math.max(0, existingData.creditsBalance)
-        : ACCOUNT_WELCOME_CREDITS;
-    const lifetimeEarned =
-      typeof existingData.totalCreditsEarned === 'number'
-        ? Math.max(0, existingData.totalCreditsEarned)
-        : balance;
-
-    if (typeof existingData.creditsBalance !== 'number') {
-      await updateDoc(ref, {
-        ...baseData,
-        creditsBalance: balance,
-        totalCreditsEarned: lifetimeEarned,
-      });
-      const welcomeTx = createCreditTransaction(
-        'welcome_bonus',
-        'LinguaRead Currency Launch Bonus',
-        ACCOUNT_WELCOME_CREDITS
-      );
-      await recordCreditTransaction(uid, welcomeTx, false);
-    } else {
-      await updateDoc(ref, baseData);
-    }
-    return { balance, lifetimeEarned };
+    await updateDoc(ref, baseData);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, userPath);
-  }
-}
-
-export async function recordCreditTransaction(
-  uid: string,
-  tx: CreditTransaction,
-  incrementProfile = true
-): Promise<void> {
-  const safeUid = toSafeId(uid);
-  const safeTxId = toSafeId(tx.id);
-  const txPath = `users/${safeUid}/credits/${safeTxId}`;
-  const safeAmount = Math.max(1, Math.min(200, Math.floor(tx.amount)));
-  const safeAction = VALID_ACTIONS.has(tx.action) ? tx.action : 'analyze_text';
-
-  try {
-    await setDoc(doc(db, 'users', safeUid, 'credits', safeTxId), {
-      id: safeTxId,
-      ownerId: safeUid,
-      action: safeAction,
-      amount: safeAmount,
-      label: clampStr(tx.label, 80, 'Activity reward') || 'Activity reward',
-      referenceTitle: clampStr(tx.referenceTitle, 140, 'LinguaRead') || 'LinguaRead',
-      createdAt: clampStr(tx.createdAt, 40, new Date().toISOString()),
-      serverCreatedAt: serverTimestamp(),
-    });
-
-    if (incrementProfile) {
-      await updateDoc(doc(db, 'users', safeUid), {
-        creditsBalance: increment(safeAmount),
-        totalCreditsEarned: increment(safeAmount),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, txPath);
-  }
-}
-
-export async function fetchUserWallet(
-  uid: string,
-  profileTotals: { balance: number; lifetimeEarned: number }
-): Promise<CreditWallet> {
-  const safeUid = toSafeId(uid);
-  const creditsPath = `users/${safeUid}/credits`;
-
-  try {
-    const q = query(
-      collection(db, 'users', safeUid, 'credits'),
-      where('ownerId', '==', safeUid),
-      limit(60)
-    );
-    const snap = await getDocs(q);
-    const transactions: CreditTransaction[] = [];
-    snap.forEach((docSnap) => {
-      const d = docSnap.data();
-      transactions.push({
-        id: String(d.id || docSnap.id),
-        action: VALID_ACTIONS.has(d.action) ? d.action : 'analyze_text',
-        amount: Math.max(1, Number(d.amount || 0)),
-        label: String(d.label || 'Reward'),
-        referenceTitle: String(d.referenceTitle || 'LinguaRead'),
-        createdAt: String(d.createdAt || new Date().toISOString()),
-      });
-    });
-    transactions.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-    return {
-      balance: profileTotals.balance,
-      lifetimeEarned: profileTotals.lifetimeEarned,
-      transactions,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, creditsPath);
   }
 }
 
@@ -356,7 +235,6 @@ export async function fetchUserDocuments(uid: string): Promise<SavedDocument[]> 
         mimeType: String(data.mimeType || 'text/plain'),
         category: VALID_CATEGORIES.has(data.category) ? data.category : 'other',
         sourceKind: VALID_SOURCES.has(data.sourceKind) ? data.sourceKind : 'file',
-        creditsEarned: typeof data.creditsEarned === 'number' ? data.creditsEarned : 0,
         uploadedAt: String(data.uploadedAt || new Date().toISOString()),
         wordCount: Number(data.wordCount || 0),
         charCount: Number(data.charCount || 0),
@@ -399,9 +277,6 @@ export async function saveUserDocument(uid: string, saved: SavedDocument): Promi
 
   if (saved.sourceKind && VALID_SOURCES.has(saved.sourceKind)) {
     payload.sourceKind = saved.sourceKind;
-  }
-  if (typeof saved.creditsEarned === 'number') {
-    payload.creditsEarned = Math.max(0, Math.min(500, Math.floor(saved.creditsEarned)));
   }
 
   try {

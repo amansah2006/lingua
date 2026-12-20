@@ -1,17 +1,17 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { getFileExtension, sanitizeFileName } from '../src/utils/fileTypes';
+import { getFileExtension, sanitizeFileName } from '../../src/utils/fileTypes';
 import {
   extractWebScrapeData,
   isBlockedIpAddress,
   normalizeWebsiteUrl,
   type WebScrapeOptions,
-} from '../src/utils/urlSecurity';
-import type { WebScrapeData } from '../src/types/document';
+} from '../../src/utils/urlSecurity';
+import type { WebScrapeData } from '../../src/types/document';
 import { extractDocumentPayload, type ExtractedPayload } from './extract';
 
 const MAX_REDIRECTS = 3;
-const MAX_FETCH_BYTES = 5 * 1024 * 1024; // 5 MB safety limit
+const MAX_FETCH_BYTES = 5 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 12_000;
 
 export interface FetchedUrlResult {
@@ -150,7 +150,6 @@ export async function fetchWebsiteContent(
       clearTimeout(timer);
     }
 
-    // Handle redirects manually so each hop is re-validated against SSRF rules
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
       if (!location) {
@@ -188,7 +187,6 @@ export async function fetchWebsiteContent(
     const buffer = await readStreamWithLimit(response, MAX_FETCH_BYTES);
     const fileName = deriveFileNameFromUrl(currentUrl, mimeType);
 
-    // For HTML / XHTML webpages, extract clean readable article text + title
     if (mimeType === 'text/html' || mimeType === 'application/xhtml+xml') {
       const charsetMatch = rawContentType.match(/charset=([\w-]+)/i);
       let html: string;
@@ -223,7 +221,6 @@ export async function fetchWebsiteContent(
       };
     }
 
-    // For direct document/data/image/PDF links, reuse our universal file extractor
     const payload = await extractDocumentPayload(buffer, fileName, mimeType);
     return {
       finalUrl: currentUrl.toString(),
