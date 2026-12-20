@@ -1,0 +1,319 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLanguage',
+          'creditsBalance',
+          'totalCreditsEarned',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() >= 1 && data.preferredLanguage.size() <= 60))
+        && (!('creditsBalance' in data) || (data.creditsBalance is number && data.creditsBalance >= 0 && data.creditsBalance <= 1000000))
+        && (!('totalCreditsEarned' in data) || (data.totalCreditsEarned is number && data.totalCreditsEarned >= 0 && data.totalCreditsEarned <= 1000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisMap(a) {
+      return a is map
+        && a.keys().hasAll([
+          'detectedLanguage',
+          'languageCode',
+          'script',
+          'direction',
+          'documentType',
+          'title',
+          'summary',
+          'keyTakeaways',
+          'tone',
+          'complexity',
+          'topics',
+          'entities',
+          'extractedText',
+          'actionItems'
+        ])
+        && a.keys().hasOnly([
+          'detectedLanguage',
+          'languageCode',
+          'script',
+          'direction',
+          'documentType',
+          'title',
+          'summary',
+          'keyTakeaways',
+          'tone',
+          'complexity',
+          'topics',
+          'entities',
+          'extractedText',
+          'actionItems',
+          'warnings',
+          'sentiment',
+          'sentimentNote',
+          'keyFigures',
+          'outline',
+          'suggestedQuestions',
+          'credibilityNotes',
+          'focusMode',
+          'sourceUrl',
+          'webScrape'
+        ])
+        && a.detectedLanguage is string && a.detectedLanguage.size() >= 1 && a.detectedLanguage.size() <= 60
+        && a.languageCode is string && a.languageCode.size() >= 1 && a.languageCode.size() <= 16
+        && a.script is string && a.script.size() >= 1 && a.script.size() <= 80
+        && a.direction in ['ltr', 'rtl']
+        && a.documentType is string && a.documentType.size() >= 1 && a.documentType.size() <= 80
+        && a.title is string && a.title.size() >= 1 && a.title.size() <= 260
+        && a.summary is string && a.summary.size() <= 6000
+        && a.keyTakeaways is list && a.keyTakeaways.size() <= 12 && (a.keyTakeaways.size() == 0 || a.keyTakeaways[0] is string)
+        && a.tone is string && a.tone.size() <= 120
+        && a.complexity is string && a.complexity.size() <= 120
+        && a.topics is list && a.topics.size() <= 12 && (a.topics.size() == 0 || a.topics[0] is string)
+        && a.entities is list && a.entities.size() <= 25 && (a.entities.size() == 0 || a.entities[0] is map)
+        && a.extractedText is string && a.extractedText.size() <= 150000
+        && a.actionItems is list && a.actionItems.size() <= 20 && (a.actionItems.size() == 0 || a.actionItems[0] is string)
+        && (!('warnings' in a) || (a.warnings is list && a.warnings.size() <= 10 && (a.warnings.size() == 0 || a.warnings[0] is string)))
+        && (!('sentiment' in a) || a.sentiment in ['Positive', 'Neutral', 'Negative', 'Mixed'])
+        && (!('sentimentNote' in a) || (a.sentimentNote is string && a.sentimentNote.size() <= 400))
+        && (!('keyFigures' in a) || (a.keyFigures is list && a.keyFigures.size() <= 10 && (a.keyFigures.size() == 0 || a.keyFigures[0] is map)))
+        && (!('outline' in a) || (a.outline is list && a.outline.size() <= 10 && (a.outline.size() == 0 || a.outline[0] is map)))
+        && (!('suggestedQuestions' in a) || (a.suggestedQuestions is list && a.suggestedQuestions.size() <= 6 && (a.suggestedQuestions.size() == 0 || a.suggestedQuestions[0] is string)))
+        && (!('credibilityNotes' in a) || (a.credibilityNotes is list && a.credibilityNotes.size() <= 8 && (a.credibilityNotes.size() == 0 || a.credibilityNotes[0] is string)))
+        && (!('focusMode' in a) || a.focusMode in ['comprehensive', 'executive', 'study', 'data', 'seo'])
+        && (!('sourceUrl' in a) || (a.sourceUrl is string && a.sourceUrl.size() <= 2048))
+        && (!('webScrape' in a) || (a.webScrape is map && a.webScrape.size() <= 16));
+    }
+
+    function isValidSavedDocument(data, userId, docId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'fileName',
+          'fileSize',
+          'mimeType',
+          'category',
+          'uploadedAt',
+          'wordCount',
+          'charCount',
+          'readingTimeMinutes',
+          'analysis',
+          'translations',
+          'qaHistory',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'fileName',
+          'fileSize',
+          'mimeType',
+          'category',
+          'sourceKind',
+          'creditsEarned',
+          'uploadedAt',
+          'wordCount',
+          'charCount',
+          'readingTimeMinutes',
+          'analysis',
+          'translations',
+          'qaHistory',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 50000000
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 140
+        && data.category in ['document', 'spreadsheet', 'presentation', 'image', 'audio', 'video', 'code', 'text', 'other']
+        && (!('sourceKind' in data) || data.sourceKind in ['file', 'url', 'paste', 'sample'])
+        && (!('creditsEarned' in data) || (data.creditsEarned is number && data.creditsEarned >= 0 && data.creditsEarned <= 500))
+        && data.uploadedAt is string && data.uploadedAt.size() >= 1 && data.uploadedAt.size() <= 40
+        && data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 5000000
+        && data.charCount is number && data.charCount >= 0 && data.charCount <= 5000000
+        && data.readingTimeMinutes is number && data.readingTimeMinutes >= 0 && data.readingTimeMinutes <= 10000
+        && isValidAnalysisMap(data.analysis)
+        && data.translations is map && data.translations.size() <= 10
+        && data.qaHistory is list && data.qaHistory.size() <= 40 && (data.qaHistory.size() == 0 || data.qaHistory[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCreditTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'action',
+          'amount',
+          'label',
+          'referenceTitle',
+          'createdAt',
+          'serverCreatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'action',
+          'amount',
+          'label',
+          'referenceTitle',
+          'createdAt',
+          'serverCreatedAt'
+        ])
+        && data.id is string && data.id == txId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.action in [
+          'welcome_bonus',
+          'analyze_file',
+          'analyze_url',
+          'analyze_text',
+          'quick_scrape',
+          'translate',
+          'ask_question',
+          'tts_listen'
+        ]
+        && data.amount is number && data.amount >= 1 && data.amount <= 200
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.referenceTitle is string && data.referenceTitle.size() >= 1 && data.referenceTitle.size() <= 140
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.serverCreatedAt is timestamp;
+    }
+
+    // --- Owner-Only User Profiles (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLanguage',
+          'creditsBalance',
+          'totalCreditsEarned',
+          'updatedAt'
+        ]);
+
+      allow delete: if isEmailVerified() && isValidId(userId) && isOwner(userId);
+
+      // --- Owner-Only Analyzed Documents Subcollection ---
+      match /documents/{docId} {
+        allow get: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidSavedDocument(incoming(), userId, docId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && isValidSavedDocument(incoming(), userId, docId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['translations', 'qaHistory', 'updatedAt']);
+
+        allow delete: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // --- Owner-Only Append-Only LRC Credit Ledger ---
+      match /credits/{txId} {
+        allow get: if isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidCreditTransaction(incoming(), userId, txId)
+          && incoming().serverCreatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

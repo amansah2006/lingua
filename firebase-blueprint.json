@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile for LinguaRead Google Sign-In accounts, including LinguaRead Credits (LRC) wallet totals.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User verified email address (PII, owner-only read).",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL from Google profile.",
+          "minLength": 0,
+          "maxLength": 512
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred summary insights language.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "creditsBalance": {
+          "type": "number",
+          "description": "Current LinguaRead Credits (LRC) wallet balance."
+        },
+        "totalCreditsEarned": {
+          "type": "number",
+          "description": "Cumulative lifetime LinguaRead Credits (LRC) earned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "SavedDocumentRecord": {
+      "title": "SavedDocumentRecord",
+      "description": "Analyzed multilingual document or scraped webpage synced privately to a signed-in user's library.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Document identifier matching the Firestore document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Sanitized original filename or derived web slug.",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "Original file or fetched webpage size in bytes."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the uploaded file or fetched content.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "description": "Classified file category.",
+          "enum": ["document", "spreadsheet", "presentation", "image", "audio", "video", "code", "text", "other"]
+        },
+        "sourceKind": {
+          "type": "string",
+          "description": "Origin of the analyzed item.",
+          "enum": ["file", "url", "paste", "sample"]
+        },
+        "creditsEarned": {
+          "type": "number",
+          "description": "LinguaRead Credits (LRC) awarded for this item."
+        },
+        "uploadedAt": {
+          "type": "string",
+          "description": "ISO timestamp when document was uploaded or scraped.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "wordCount": {
+          "type": "number",
+          "description": "Computed multilingual word count."
+        },
+        "charCount": {
+          "type": "number",
+          "description": "Computed character count."
+        },
+        "readingTimeMinutes": {
+          "type": "number",
+          "description": "Estimated reading time in minutes."
+        },
+        "analysis": {
+          "type": "object",
+          "description": "Structured multilingual analysis object including summary, takeaways, outline, key figures, sentiment, entities, credibility notes, optional web scrape snapshot, and extractedText."
+        },
+        "translations": {
+          "type": "object",
+          "description": "Map of target language code to translation record (max 10 entries)."
+        },
+        "qaHistory": {
+          "type": "array",
+          "description": "Bounded list of Q&A messages for this document (max 40 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "fileName",
+        "fileSize",
+        "mimeType",
+        "category",
+        "uploadedAt",
+        "wordCount",
+        "charCount",
+        "readingTimeMinutes",
+        "analysis",
+        "translations",
+        "qaHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Immutable append-only ledger entry recording LinguaRead Credits (LRC) awarded to a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Transaction identifier matching Firestore document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "welcome_bonus",
+            "analyze_file",
+            "analyze_url",
+            "analyze_text",
+            "quick_scrape",
+            "translate",
+            "ask_question",
+            "tts_listen"
+          ],
+          "description": "Type of rewardable action."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive LRC amount awarded (bounded 1 to 200)."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short human-readable reason.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "referenceTitle": {
+          "type": "string",
+          "description": "Document or website title linked to this reward.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp for display sorting.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "action", "amount", "label", "referenceTitle", "createdAt", "serverCreatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private user profile document storing verified email, preferences, and LRC wallet totals."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/SavedDocumentRecord" },
+      "description": "Owner-only subcollection of analyzed multilingual documents, scraped webpages, translations, and Q&A history."
+    },
+    "/users/{userId}/credits/{txId}": {
+      "schema": { "$ref": "#/entities/CreditTransaction" },
+      "description": "Owner-only append-only ledger of LinguaRead Credits (LRC) reward transactions."
+    }
+  }
+}

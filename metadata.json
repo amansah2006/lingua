@@ -1,0 +1,6 @@
+{
+  "name": "LinguaRead",
+  "description": "Analyze documents in any language across all file types with instant translation, grounded Q&A, and natural text-to-speech playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
