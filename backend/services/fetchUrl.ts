@@ -135,7 +135,7 @@ export async function fetchWebsiteContent(
         redirect: 'manual',
         signal: controller.signal,
         headers: {
-          'User-Agent': 'LinguaRead/1.0 (+https://linguaread.app; Document Analyzer)',
+          'User-Agent': 'docln/1.0 (+https://docln.app; Document Analyzer)',
           Accept:
             'text/html,application/xhtml+xml,application/pdf,text/plain,application/json,text/csv,application/xml;q=0.9,*/*;q=0.5',
           'Accept-Language': '*',

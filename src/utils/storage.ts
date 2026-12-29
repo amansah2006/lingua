@@ -1,9 +1,9 @@
 import type { SavedDocument } from '../types/document';
 import { isValidUiLanguage, type UiLanguageCode } from '../i18n/uiStrings';
 
-const DOCS_STORAGE_KEY = 'linguaread_documents_v1';
-const THEME_STORAGE_KEY = 'linguaread_theme_v1';
-const UI_LANG_STORAGE_KEY = 'linguaread_ui_lang_v1';
+const DOCS_STORAGE_KEY = 'docln_documents_v1';
+const THEME_STORAGE_KEY = 'docln_theme_v1';
+const UI_LANG_STORAGE_KEY = 'docln_ui_lang_v1';
 
 export function loadSavedDocuments(): SavedDocument[] {
   try {

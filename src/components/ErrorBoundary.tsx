@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<
               Something went wrong
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Please reload the page to continue using LinguaRead.
+              Please reload the page to continue using docln.
             </p>
             <button
               type="button"

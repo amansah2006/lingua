@@ -587,7 +587,7 @@ export default function App() {
             </button>
             <div className="flex items-center gap-2 min-w-0 text-sm">
               <span className="lg:hidden font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-                LinguaRead
+                docln
               </span>
               <span className="hidden sm:inline lg:hidden text-slate-300 dark:text-slate-700" aria-hidden="true">
                 /

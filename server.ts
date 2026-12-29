@@ -118,13 +118,13 @@ export class ErrorOverlay extends HTMLElement {}
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`LinguaRead server listening on http://localhost:${PORT}`);
+    console.log(`docln server listening on http://localhost:${PORT}`);
   });
 
   const detachLiveWs = attachLiveWebSockets(server);
 
   const shutdown = (signal: string) => {
-    console.log(`Received ${signal}. Closing LinguaRead server...`);
+    console.log(`Received ${signal}. Closing docln server...`);
     detachLiveWs();
     server.close(() => {
       process.exit(0);

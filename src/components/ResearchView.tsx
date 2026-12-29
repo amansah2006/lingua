@@ -214,7 +214,7 @@ export function ResearchView({ onSpeak, onSaveReportAsDocument }: ResearchViewPr
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `linguaread-research-${Date.now()}.md`;
+    a.download = `docln-research-${Date.now()}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };

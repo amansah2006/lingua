@@ -45,7 +45,7 @@ export function AuthModal({
               id="auth-modal-title"
               className="text-lg font-semibold text-slate-900 dark:text-slate-100"
             >
-              Sign in to LinguaRead
+              Sign in to docln
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               Sync your analyzed documents, translations, and Q&amp;A history privately across

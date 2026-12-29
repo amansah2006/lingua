@@ -1,8 +1,8 @@
-# LinguaRead
+# docln
 
 **Understand any document, website, or spoken language — all in one fast, multilingual AI workspace.**
 
-LinguaRead lets you upload virtually any file type, scrape structured data from public website links, run live web research, chat with your documents, transcribe or translate live speech in real time, and listen to crisp multilingual text-to-speech — with Google Sign-In cloud sync and a clean History library across devices.
+docln lets you upload virtually any file type, scrape structured data from public website links, run live web research, chat with your documents, transcribe or translate live speech in real time, and listen to crisp multilingual text-to-speech — with Google Sign-In cloud sync and a clean History library across devices.
 
 **[Live Preview](https://ais-pre-ljsm32qo7brocvcgeoew62-1026924826046.asia-northeast1.run.app)** · **[Dev Server](https://ais-dev-ljsm32qo7brocvcgeoew62-1026924826046.asia-northeast1.run.app)**
 
@@ -11,13 +11,13 @@ LinguaRead lets you upload virtually any file type, scrape structured data from 
 ## Preview
 
 ### Multilingual Upload & Web Scraper Workspace
-![LinguaRead Upload and Web Scraper Workspace](docs/preview-workspace.png)
+![docln Upload and Web Scraper Workspace](docs/preview-workspace.png)
 
 ### AI Chat with Role Presets & Document Context
-![LinguaRead AI Chat](docs/preview-chat.png)
+![docln AI Chat](docs/preview-chat.png)
 
 ### Live Voice Studio — Dark Mode Translation & Transcription
-![LinguaRead Live Voice Studio Dark Mode](docs/preview-live-dark.png)
+![docln Live Voice Studio Dark Mode](docs/preview-live-dark.png)
 
 ---
 

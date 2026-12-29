@@ -335,7 +335,7 @@ export async function extractDocumentPayload(
 
   const recovered = extractPrintableStrings(buffer);
   warnings.push(
-    `This file format (.${ext || 'binary'}) is binary; LinguaRead extracted recoverable text strings for best-effort analysis.`
+    `This file format (.${ext || 'binary'}) is binary; docln extracted recoverable text strings for best-effort analysis.`
   );
   return { kind: 'text', text: recovered, warnings };
 }

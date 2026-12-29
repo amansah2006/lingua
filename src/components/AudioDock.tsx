@@ -168,7 +168,7 @@ export function AudioDock({
         {state.audioUrl && (
           <a
             href={state.audioUrl}
-            download={`${sanitizeFileName(state.title || 'linguaread')}.wav`}
+            download={`${sanitizeFileName(state.title || 'docln')}.wav`}
             aria-label="Download WAV audio"
             className="p-2 rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
           >

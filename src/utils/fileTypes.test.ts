@@ -53,7 +53,7 @@ test('isRtlLanguageCode detects right-to-left scripts', () => {
 });
 
 test('computeTextStats handles Latin, Arabic, and Japanese text', () => {
-  const english = computeTextStats('Hello world from LinguaRead document studio.');
+  const english = computeTextStats('Hello world from docln document studio.');
   assert.equal(english.wordCount, 6);
   assert.equal(english.readingTimeMinutes, 1);
 

@@ -266,7 +266,7 @@ export function LiveStudioView({ onAnalyzeTranscript }: LiveStudioViewProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `linguaread-transcript-${Date.now()}.txt`;
+    a.download = `docln-transcript-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };

@@ -106,7 +106,7 @@ export function Sidebar({
       {/* Primary brand mark */}
       <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
         <span className="text-[17px] font-semibold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-          LinguaRead
+          docln
         </span>
         <button
           type="button"

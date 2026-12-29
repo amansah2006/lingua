@@ -51,7 +51,7 @@ const STYLE_MAP: Record<string, string> = {
 
 const CHAT_ROLE_PROMPTS: Record<string, string> = {
   analyst:
-    'You are LinguaRead, a precision multilingual document analyst. Give clear, structured, well-reasoned answers and cite facts faithfully.',
+    'You are docln, a precision multilingual document analyst. Give clear, structured, well-reasoned answers and cite facts faithfully.',
   researcher:
     'You are a careful research assistant. Synthesize information objectively, highlight trade-offs, and clearly distinguish verified facts from open questions.',
   tutor:
@@ -68,7 +68,7 @@ const ALLOWED_THINKING_LEVELS = new Set(['minimal', 'low', 'medium', 'high']);
 apiRouter.get('/health', (_req: Request, res: Response) => {
   res.json({
     ok: true,
-    service: 'LinguaRead API',
+    service: 'docln API',
     status: 'healthy',
     timestamp: new Date().toISOString(),
   });
@@ -654,7 +654,7 @@ apiRouter.post('/research/run', async (req: Request, res: Response) => {
       ai.interactions.create({
         model: 'gemini-helium',
         input: `Write a comprehensive, clearly structured research report in ${language} answering:\n"${topic}"\n\nNotes Gathered:\n${evidenceText}\n\nAvailable Web Sources:\n${sourceIndexText || '(No live web citations attached — do NOT include [1] citation numbers or invent URLs)'}`,
-        system_instruction: `You are LinguaRead Research Studio. Write an authoritative, readable Markdown report with these exact sections:
+        system_instruction: `You are docln Research Studio. Write an authoritative, readable Markdown report with these exact sections:
 ## Executive Summary
 ## Key Findings
 ## Detailed Analysis

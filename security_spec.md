@@ -1,4 +1,4 @@
-# LinguaRead Firestore Security Specification
+# docln Firestore Security Specification
 
 ## 1. Data Invariants
 1. **Default Deny**: No path outside `/users/{userId}` and `/users/{userId}/documents/{docId}` is readable or writable.

@@ -26,27 +26,27 @@ const PRESETS = [
   {
     label: 'English',
     code: 'en',
-    text: 'Welcome to LinguaRead. Paste any article, contract, translation, or study note here to hear it read aloud with clear, natural phrasing.',
+    text: 'Welcome to docln. Paste any article, contract, translation, or study note here to hear it read aloud with clear, natural phrasing.',
   },
   {
     label: '日本語',
     code: 'ja',
-    text: 'ようこそLinguaReadへ。日本語のニュースや技術文書、メモを自然な音声で読み上げます。学習スピードの調整も可能です。',
+    text: 'ようこそdoclnへ。日本語のニュースや技術文書、メモを自然な音声で読み上げます。学習スピードの調整も可能です。',
   },
   {
     label: 'Español',
     code: 'es',
-    text: 'Bienvenido a LinguaRead. Pega cualquier texto en español o en otro idioma para escucharlo con una entonación clara y natural.',
+    text: 'Bienvenido a docln. Pega cualquier texto en español o en otro idioma para escucharlo con una entonación clara y natural.',
   },
   {
     label: 'العربية',
     code: 'ar',
-    text: 'مرحباً بك في LinguaRead. يمكنك لصق أي نص عربي أو بلغة أخرى للاستماع إليه بصوت واضح وطبيعي مع إمكانية التحكم في السرعة.',
+    text: 'مرحباً بك في docln. يمكنك لصق أي نص عربي أو بلغة أخرى للاستماع إليه بصوت واضح وطبيعي مع إمكانية التحكم في السرعة.',
   },
   {
     label: 'हिन्दी',
     code: 'hi',
-    text: 'LinguaRead में आपका स्वागत है। किसी भी दस्तावेज़ या अनुच्छेद को यहाँ पेस्ट करें और स्पष्ट, स्वाभाविक आवाज़ में सुनें।',
+    text: 'docln में आपका स्वागत है। किसी भी दस्तावेज़ या अनुच्छेद को यहाँ पेस्ट करें और स्पष्ट, स्वाभाविक आवाज़ में सुनें।',
   },
 ];
 

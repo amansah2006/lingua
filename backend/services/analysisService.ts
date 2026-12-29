@@ -217,7 +217,7 @@ export async function runGeminiAnalysis(params: {
   } = params;
   const safeFocus = VALID_FOCUS_MODES.has(focusMode) ? focusMode : 'comprehensive';
 
-  const systemInstruction = `You are LinguaRead, a precision multilingual document and web analyst.
+  const systemInstruction = `You are docln, a precision multilingual document and web analyst.
 Analyze ANY language, script, website, or file type accurately and efficiently.
 - Detect the primary language, ISO 639-1 code, script, and text direction (ltr or rtl).
 - Write "summary", "keyTakeaways", "tone", "complexity", "topics", "actionItems", "sentimentNote", "outline", "suggestedQuestions", "credibilityNotes", and entity "category"/"context" in ${summaryLanguage}.

@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Private authenticated user profile for LinguaRead Google Sign-In accounts, including LinguaRead Credits (LRC) wallet totals.",
+      "description": "Private authenticated user profile for docln Google Sign-In accounts, including docln Credits (LRC) wallet totals.",
       "type": "object",
       "properties": {
         "uid": {
@@ -39,11 +39,11 @@
         },
         "creditsBalance": {
           "type": "number",
-          "description": "Current LinguaRead Credits (LRC) wallet balance."
+          "description": "Current docln Credits (LRC) wallet balance."
         },
         "totalCreditsEarned": {
           "type": "number",
-          "description": "Cumulative lifetime LinguaRead Credits (LRC) earned."
+          "description": "Cumulative lifetime docln Credits (LRC) earned."
         },
         "createdAt": {
           "type": "string",
@@ -105,7 +105,7 @@
         },
         "creditsEarned": {
           "type": "number",
-          "description": "LinguaRead Credits (LRC) awarded for this item."
+          "description": "docln Credits (LRC) awarded for this item."
         },
         "uploadedAt": {
           "type": "string",
@@ -168,7 +168,7 @@
     },
     "CreditTransaction": {
       "title": "CreditTransaction",
-      "description": "Immutable append-only ledger entry recording LinguaRead Credits (LRC) awarded to a user.",
+      "description": "Immutable append-only ledger entry recording docln Credits (LRC) awarded to a user.",
       "type": "object",
       "properties": {
         "id": {
@@ -241,7 +241,7 @@
     },
     "/users/{userId}/credits/{txId}": {
       "schema": { "$ref": "#/entities/CreditTransaction" },
-      "description": "Owner-only append-only ledger of LinguaRead Credits (LRC) reward transactions."
+      "description": "Owner-only append-only ledger of docln Credits (LRC) reward transactions."
     }
   }
 }
